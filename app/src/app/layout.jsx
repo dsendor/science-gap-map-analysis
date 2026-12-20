@@ -1,5 +1,6 @@
 import { Archivo, Public_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
 
 // Three roles, three faces, all loaded through next/font so the exported directory
 // stays self-contained and works offline.
@@ -37,7 +38,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
