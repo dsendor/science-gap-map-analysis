@@ -5,7 +5,7 @@ that change.** This page is how the two sites publish, what triggers each one, a
 order to do it in. Read it before any merge to `main` in this repo and before any
 deploy of either site.
 
-## Two sites, two repos, two ways of publishing
+## Two sites, two repos, one way of publishing
 
 | | The gap map | David's site |
 |---|---|---|
@@ -13,15 +13,15 @@ deploy of either site.
 | Repo | `dsendor/science-gap-map-analysis` (this one) | `dsendor/sendorai` |
 | Local clone | `~/Coding/science-gap-map-analysis` | `~/Coding/sendorai` |
 | Vercel project | `science-gap-map-analysis` | `sendorai` |
-| **What publishes it** | **A push to `main`.** Git-connected, production branch `main`. | **`vercel deploy --prod`, run by David.** Git never deploys (`git.deploymentEnabled: false`). |
-| Released from | `main` | the `design-versions` branch — **not** `main` |
-| What a branch push does | Builds a gated preview | Nothing |
+| **What publishes it** | **A push to `main`.** Git-connected, production branch `main`. | **A merge to `main`**, the same way, since 2026-12-20. |
+| Released from | `main` | `main` (`design-versions` is retired) |
+| What a branch push does | Builds a gated preview | Builds a gated preview |
 | Its own rules | `CLAUDE.md`, `docs/vercel-deploy.md` | that repo's `CLAUDE.md`, `docs/going-live.md` |
 
-The two work differently, and that is the source of every mistake below. **On the gap
-map, merging is publishing:** there is no separate step, and a merge is public about
-twenty seconds later. On David's site nothing happens until someone runs the CLI, and
-the CLI uploads whatever folder it is run in.
+**On both sites, merging is publishing:** there is no separate step, and a merge is public
+within about a minute. Claude opens the pull request and gives David the preview link;
+David merges. Until 2026-12-20 David's site was released by hand with the CLI, which is
+where most of the mistakes below came from.
 
 ## The approval rule
 
@@ -68,30 +68,10 @@ forward on a branch.
 
 ## Publishing David's site
 
-Claude's part ends at a gated preview. The release is David's.
-
-1. Work on a branch off `design-versions`, in a worktree, never in `~/Coding/sendorai`
-   directly.
-2. Build, then preview **with the target spelled out**, from the worktree, after linking
-   it to the existing project so it cannot create a new one:
-   ```bash
-   cp ~/Coding/sendorai/.vercel/project.json .vercel/project.json
-   vercel deploy --target=preview --yes
-   curl -s -o /dev/null -w "%{http_code}\n" <preview-url>    # expect 302
-   ```
-3. Hand David the preview URL and the release commands below, with the branch named.
-4. **David releases**, from a checkout of `design-versions` with the change merged in:
-   ```bash
-   cd ~/Coding/sendorai
-   git switch design-versions && git pull
-   git merge --ff-only origin/<the-branch>
-   git branch --show-current          # must print: design-versions
-   vercel deploy --prod
-   ```
-
-**The trap here:** `~/Coding/sendorai` is usually on `main`, and `main` holds only the
-first commit, with no pages. `vercel deploy --prod` run there publishes that empty
-stub over the live site. Check the branch before every release.
+The same as the gap map, from its own repo: work on a branch, push it for a gated preview,
+open a pull request, and David merges it into `main`, which publishes. Its `CLAUDE.md` has
+the details, and its hook blocks Claude Code from merging, pushing to `main` or deploying
+to production itself.
 
 ## When both sites change
 
@@ -107,7 +87,7 @@ until the gap map publishes. Released the other way round, David's site links to
 | 2026-09-06 | A `vercel` from an unlinked worktree created a new project; its first deploy was labelled Production and served the site publicly | Copy `.vercel/project.json` into a worktree before deploying from it |
 | 2026-09-06 | Every push to `main` failed to build, because the database is gitignored, while CLI deploys beside them succeeded | `vercel.json` runs `engine/rebuild.mjs` first; a green CLI deploy says nothing about the git build |
 | 2026-09-11 | A plain `vercel deploy` on the new `sendorai` project went to production and was public for nine minutes | Always `--target=preview`; check for a 302 |
-| 2026-09-25 | The documented release command for David's site would have published the empty `main` stub | Release from `design-versions`; check the branch |
+| 2026-09-25 | The documented release command for David's site would have published the empty `main` stub | Release from `design-versions`; check the branch (superseded 2026-12-20: David's site now publishes on merge to `main`) |
 | 2026-09-25 | "Merge to main" was asked for as if publishing were a later step | On the gap map they are one action; say so when asking |
 
 ---
@@ -116,10 +96,7 @@ until the gap map publishes. Released the other way round, David's site links to
 
 - **Nothing publishes without David's yes, for that change.** Previews are fine; production
   is his call.
-- **Gap map: a push to `main` is the publish.** Automatic and public in about twenty
-  seconds. Preview from the branch, ask, then fast-forward `main`.
-- **David's site: only `vercel deploy --prod`, run by David, from `design-versions`.**
-  Git never deploys it. Its `main` is an empty stub, and deploying from it would replace the
-  live site.
+- **Both sites: a merge to `main` is the publish.** Automatic and public within about a
+  minute. Preview from the branch, open a pull request, and David merges.
 - **Both changing? Gap map first**, because David's site links into it.
 - Every preview must answer an anonymous request with **302, not 200**.
